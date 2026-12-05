@@ -55,6 +55,8 @@ Start here when the work touches one of these stacks:
 
 ## Verification
 
+For Pi compatibility checks and bumps, follow the `updating-pi-compatibility` skill and run its verification steps without asking. Standing approval in this project's LXC covers npm metadata lookups, the `just` recipes, their installs and checks, and the compatibility runner's temporary worktree setup and cleanup. Leave global Pi and user settings untouched.
+
 After changing anything important, verify the right slice instead of relying on vibes.
 
 - use the local `justfile` recipes (`just test`, ...)
