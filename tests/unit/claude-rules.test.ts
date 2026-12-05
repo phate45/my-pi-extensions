@@ -142,7 +142,9 @@ describe("Claude rule discovery", () => {
     };
 
     expect(ruleMatchesTarget(rule, "src/app.tsx")).toBe(true);
+    expect(ruleMatchesTarget(rule, "src/.hidden/app.ts")).toBe(true);
     expect(ruleMatchesTarget(rule, ".github/workflows/ci.yml")).toBe(true);
+    expect(ruleMatchesTarget(rule, "SRC/app.tsx")).toBe(false);
     expect(ruleMatchesTarget(rule, "README.md")).toBe(false);
     expect(extractClaudeRuleTarget("@src/app.ts", "/repo", "/repo")).toBe("src/app.ts");
     expect(extractClaudeRuleTarget("../outside.ts", "/repo", "/repo")).toBeUndefined();
