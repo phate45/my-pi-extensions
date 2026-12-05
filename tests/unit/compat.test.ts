@@ -15,15 +15,6 @@ import {
   updatePiDevelopmentDependencies,
 } from "../../scripts/compat.ts";
 
-test("Pi declares the minimatch dependency used by Claude rules", () => {
-  const piEntry = import.meta.resolve("@earendil-works/pi-coding-agent");
-  const piManifest = JSON.parse(readFileSync(new URL("../package.json", piEntry), "utf8"));
-  expect(piManifest.dependencies?.minimatch).toEqual(expect.any(String));
-
-  const bundle = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-  expect(bundle.dependencies?.minimatch).toBeUndefined();
-});
-
 describe("compatibility target selection", () => {
   test("exits early when the pinned SDK already matches npm latest", () => {
     expect(getCompatibilityDecision("0.84.1", "0.84.1")).toEqual({ kind: "current" });

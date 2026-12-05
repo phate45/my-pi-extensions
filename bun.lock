@@ -6,6 +6,7 @@
       "name": "pi-customizations",
       "dependencies": {
         "diff": "^8.0.2",
+        "minimatch": "11.0.9",
         "pi-patty-bg-tasks": "1.1.6",
         "pi-subagents": "0.73.1",
         "yaml": "^2.9.0",
