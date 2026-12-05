@@ -1,8 +1,19 @@
 import { existsSync, realpathSync } from "node:fs";
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
-import { minimatch } from "minimatch";
 import { parseDocument } from "yaml";
+
+// Resolve from Pi so the matcher works even when dependencies are not hoisted.
+const {
+  minimatch,
+}: {
+  minimatch: (
+    target: string,
+    pattern: string,
+    options: { dot: boolean; nocase: boolean },
+  ) => boolean;
+} = createRequire(import.meta.resolve("@earendil-works/pi-coding-agent"))("minimatch");
 
 const FRONTMATTER_RE = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 
