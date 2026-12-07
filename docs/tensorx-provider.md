@@ -9,7 +9,7 @@ same request on another. That is the whole reason the pool exists.
 ## Models and reasoning
 
 The catalog includes MiniMax M3, MiniMax M3.1 Flash, DeepSeek V4.1 Flash 1017,
-DeepSeek V4 Pro, GLM 5.3 Flash, GLM 5.3, and Kimi K3. The catalog drops the retired
+DeepSeek V4 Pro, Qwen4 35B A3B, GLM 5.3 Flash, GLM 5.3, and Kimi K3. The catalog drops the retired
 Qwen3.5 9B and Qwen3.8 Flash Next entries and replaces DeepSeek V4 Flash 0731.
 Update saved model selections that refer to those IDs; the extension does not alias them.
 
@@ -24,6 +24,12 @@ DeepSeek V4.1 Flash 1017 uses `reasoning_effort`: `off` sends `none`,
 `minimal` and `low` send `low`, `medium` through `xhigh` send `high`, and
 `max` sends `max`. GLM 5.3 Flash differs at `xhigh`, which sends `max`.
 DeepSeek V4 Pro retains its boolean `chat_template_kwargs.thinking` switch.
+
+Qwen4 35B A3B reasons only when a request carries `reasoning_effort`, so `off` sends none.
+TensorX accepts every effort value but does not grade depth by it: any value except `none`
+turns thinking on. The catalog therefore passes pi's level through unmapped and declares no
+`xhigh` or `max`. It accepts text and images and costs $0.06 input, $0.003 cache read, and
+$0.36 output per million tokens, under the same local 512,000 and 64,000 token caps.
 
 Both new Flash models accept text and images. MiniMax M3.1 Flash costs $0.30 input,
 $0.08 cache read, and $1.20 output per million tokens. DeepSeek V4.1 Flash costs

@@ -108,6 +108,15 @@ const MODELS: CatalogEntry[] = [
     thinkingLevelMap: MINIMAX_LEVELS,
   },
   {
+    id: "qwen/qwen4-35b-a3b",
+    name: "Qwen4 35B A3B",
+    input: ["text", "image"],
+    contextWindow: 512_000,
+    cost: { input: 0.06, output: 0.36, cacheRead: 0.003, cacheWrite: 0.06 },
+    // Off unless reasoning_effort is sent; every value but "none" enables thinking, ungraded.
+    thinking: REASONING_EFFORT,
+  },
+  {
     id: "z-ai/glm-5.3-flash",
     name: "GLM 5.3 Flash",
     input: ["text", "image"],

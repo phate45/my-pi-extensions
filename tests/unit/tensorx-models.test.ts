@@ -41,8 +41,10 @@ function catalogModel(id: string) {
 
 test("catalog drops retired models and prices the image-capable replacements", () => {
   const models = tensorxModels();
-  expect(models).toHaveLength(7);
-  expect(models.some((model) => model.id.startsWith("qwen/"))).toBe(false);
+  expect(models).toHaveLength(8);
+  for (const retired of ["qwen/qwen3.5-9b", "qwen/qwen3.8-flash-next"]) {
+    expect(models.some((model) => model.id === retired)).toBe(false);
+  }
   expect(models.some((model) => model.id === "deepseek/deepseek-v4-flash-0731")).toBe(false);
   for (const [id, input, output, cacheRead] of [
     [minimaxIds[1]!, 0.3, 1.2, 0.08],
@@ -111,4 +113,49 @@ for (const id of [...minimaxIds, deepseekId]) {
       }
     });
   }
+}
+
+const qwenId = "qwen/qwen4-35b-a3b";
+
+test(`${qwenId} is priced and capped like the other image-capable entries`, () => {
+  const model = catalogModel(qwenId);
+  expect(model.input).toEqual(["text", "image"]);
+  expect(model.cost).toEqual({ input: 0.06, output: 0.36, cacheRead: 0.003, cacheWrite: 0.06 });
+  expect(model.contextWindow).toBe(512_000);
+  expect(model.maxTokens).toBe(64_000);
+  expect(model.reasoning).toBe(true);
+  expect(model.compat?.supportsReasoningEffort).toBe(true);
+  expect(model.thinkingLevelMap).toBeUndefined();
+});
+
+for (const level of ["off", "minimal", "low", "medium", "high"] as const) {
+  test(`${qwenId} sends ${level === "off" ? "no reasoning_effort" : level} for ${level} through the real adapter`, async () => {
+    const adapter = getApiProvider("openai-completions" as Api);
+    if (!adapter) throw new Error("No openai-completions adapter");
+    let payload: Record<string, unknown> | undefined;
+    const fetch = (async (_input: unknown, init?: RequestInit) => {
+      payload = JSON.parse(init?.body as string);
+      return new Response(
+        'data: {"choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    }) as typeof globalThis.fetch;
+    const model = {
+      ...catalogModel(qwenId),
+      provider: "tensorx",
+      api: "openai-completions",
+      baseUrl: "https://api.tensorx.invalid/v1",
+    } as Model<Api>;
+    const context = normalizeContext({
+      messages: [{ role: "user", content: "hi" }],
+    } as unknown as Context);
+    const stream = adapter.streamSimple(model, context, {
+      apiKey: "test-key",
+      fetch,
+      ...(level === "off" ? {} : { reasoning: level as SimpleStreamOptions["reasoning"] }),
+    });
+    expect((await stream.result()).stopReason).toBe("stop");
+    expect(payload?.reasoning_effort).toBe(level === "off" ? undefined : level);
+    expect(payload?.chat_template_kwargs).toBeUndefined();
+  });
 }
