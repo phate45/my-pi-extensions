@@ -2,7 +2,6 @@
  * TensorX model catalog. OpenAI-completions-compatible endpoint.
  *
  * Cost is USD per 1M tokens from TensorX pricing.
- * TensorX bills no separate cache-write tier, so cacheWrite mirrors input.
  */
 
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
@@ -70,7 +69,7 @@ type CatalogEntry = {
   thinkingLevelMap?: Record<string, string | null>;
 };
 
-// Context windows and output limits remain conservative local caps.
+// Use conservative local caps where provider limits are unknown.
 const MODELS: CatalogEntry[] = [
   {
     id: "deepseek/deepseek-v4.1-flash-1017",
@@ -78,6 +77,15 @@ const MODELS: CatalogEntry[] = [
     input: ["text", "image"],
     contextWindow: 512_000,
     cost: { input: 0.5, output: 1.5, cacheRead: 0.13, cacheWrite: 0.5 },
+    thinking: REASONING_EFFORT,
+    thinkingLevelMap: DEEPSEEK_FLASH_LEVELS,
+  },
+  {
+    id: "deepseek/deepseek-v4.1-flash-1214",
+    name: "DeepSeek V4.1 Flash 1214",
+    input: ["text", "image"],
+    contextWindow: 1_048_576,
+    cost: { input: 0.33, output: 1.32, cacheRead: 0.066, cacheWrite: 0 },
     thinking: REASONING_EFFORT,
     thinkingLevelMap: DEEPSEEK_FLASH_LEVELS,
   },

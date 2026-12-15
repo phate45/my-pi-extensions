@@ -8,9 +8,9 @@ same request on another. That is the whole reason the pool exists.
 
 ## Models and reasoning
 
-The catalog includes MiniMax M3, MiniMax M3.1 Flash, DeepSeek V4.1 Flash 1017,
-DeepSeek V4 Pro, Qwen4 35B A3B, GLM 5.3 Flash, GLM 5.3, and Kimi K3. The catalog drops the retired
-Qwen3.5 9B and Qwen3.8 Flash Next entries and replaces DeepSeek V4 Flash 0731.
+The catalog includes MiniMax M3, MiniMax M3.1 Flash, DeepSeek V4.1 Flash 1017 and 1214,
+DeepSeek V4 Pro, Qwen4 35B A3B, GLM 5.3 Flash, GLM 5.3, and Kimi K3. The catalog drops
+Qwen3.5 9B, Qwen3.8 Flash Next, and DeepSeek V4 Flash 0731.
 Update saved model selections that refer to those IDs; the extension does not alias them.
 
 MiniMax M3 and M3.1 Flash use `chat_template_kwargs.thinking_mode`, never
@@ -20,7 +20,8 @@ MiniMax M3 and M3.1 Flash use `chat_template_kwargs.thinking_mode`, never
 - `minimal`, `low`, and `medium` select `adaptive`, letting the model decide whether to reason.
 - `high`, `xhigh`, and `max` select `enabled`, forcing reasoning without grading its depth.
 
-DeepSeek V4.1 Flash 1017 uses `reasoning_effort`: `off` sends `none`,
+The extension uses the same `reasoning_effort` mapping for DeepSeek V4.1 Flash 1017 and
+1214: `off` sends `none`,
 `minimal` and `low` send `low`, `medium` through `xhigh` send `high`, and
 `max` sends `max`. GLM 5.3 Flash differs at `xhigh`, which sends `max`.
 DeepSeek V4 Pro retains its boolean `chat_template_kwargs.thinking` switch.
@@ -31,11 +32,14 @@ turns thinking on. The catalog therefore passes pi's level through unmapped and 
 `xhigh` or `max`. It accepts text and images and costs $0.06 input, $0.003 cache read, and
 $0.36 output per million tokens, under the same local 512,000 and 64,000 token caps.
 
-Both new Flash models accept text and images. MiniMax M3.1 Flash costs $0.30 input,
-$0.08 cache read, and $1.20 output per million tokens. DeepSeek V4.1 Flash costs
-$0.50 input, $0.13 cache read, and $1.50 output. Cache writes use the input rate.
-The extension retains local caps of 512,000 context tokens and 64,000 output tokens
-for these models rather than claiming verified provider limits.
+MiniMax M3.1 Flash and DeepSeek V4.1 Flash 1017 accept text and images, with local caps
+of 512,000 context tokens and 64,000 output tokens. Per million tokens, MiniMax costs
+$0.30 input, $0.08 cache read, and $1.20 output. The 1017 model costs $0.50 input,
+$0.13 cache read, and $1.50 output. Both use the input rate for cache writes.
+
+DeepSeek V4.1 Flash 1214 accepts text and images. It uses TensorX's published limits of
+1,048,576 input tokens and 64,000 output tokens. Per million tokens, TensorX lists
+$0.33 input, $0.066 cache read, $1.32 output, and $0 cache write.
 
 ## Keys
 

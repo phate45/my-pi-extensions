@@ -29,6 +29,7 @@ const deepseekLevels = {
 };
 const minimaxIds = ["minimax/minimax-m3", "minimax/minimax-m3.1-flash"];
 const deepseekId = "deepseek/deepseek-v4.1-flash-1017";
+const deepseek1214Id = "deepseek/deepseek-v4.1-flash-1214";
 
 function catalogModel(id: string) {
   const model = tensorxModels().find((entry) => entry.id === id);
@@ -41,7 +42,7 @@ function catalogModel(id: string) {
 
 test("catalog drops retired models and prices the image-capable replacements", () => {
   const models = tensorxModels();
-  expect(models).toHaveLength(8);
+  expect(models).toHaveLength(9);
   for (const retired of ["qwen/qwen3.5-9b", "qwen/qwen3.8-flash-next"]) {
     expect(models.some((model) => model.id === retired)).toBe(false);
   }
@@ -58,7 +59,15 @@ test("catalog drops retired models and prices the image-capable replacements", (
   }
 });
 
-for (const id of [...minimaxIds, deepseekId]) {
+test(`${deepseek1214Id} uses TensorX's published limits and prices`, () => {
+  const model = catalogModel(deepseek1214Id);
+  expect(model.input).toEqual(["text", "image"]);
+  expect(model.contextWindow).toBe(1_048_576);
+  expect(model.maxTokens).toBe(64_000);
+  expect(model.cost).toEqual({ input: 0.33, output: 1.32, cacheRead: 0.066, cacheWrite: 0 });
+});
+
+for (const id of [...minimaxIds, deepseekId, deepseek1214Id]) {
   const isMinimax = minimaxIds.includes(id);
   const levels = isMinimax ? minimaxLevels : deepseekLevels;
 
