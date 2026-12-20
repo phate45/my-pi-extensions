@@ -6,8 +6,21 @@
 
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 
-export const TENSORX_BASE_URL = "https://api.tensorx.ai/v1";
+export const TENSORX_PROVIDER_ID = "tensorx";
 export const TENSORX_API = "openai-completions";
+
+// The extension registers this block, and tensorx-models.json carries it into pi's
+// models.json for runs that load no extensions.
+export const TENSORX_PROVIDER = {
+  name: "TensorX",
+  baseUrl: "https://api.tensorx.ai/v1",
+  api: TENSORX_API,
+  // pi requires apiKey (or oauth) when models are defined, but resolves the credential
+  // CLI -> auth.json -> env, so this env reference only satisfies the field. Rotation
+  // supplies the real key per request; without a pool it comes from auth.json.
+  apiKey: "$TENSORX_API_KEY",
+  authHeader: true,
+};
 const MAX_TOKENS = 64_000;
 
 // DeepSeek V4 Pro uses a boolean chat-template switch rather than reasoning_effort.
@@ -166,4 +179,8 @@ export function tensorxModels(): ProviderModelConfig[] {
       ...(entry.thinking ?? {}),
     },
   })) as ProviderModelConfig[];
+}
+
+export function tensorxModelsJson() {
+  return { providers: { [TENSORX_PROVIDER_ID]: { ...TENSORX_PROVIDER, models: tensorxModels() } } };
 }

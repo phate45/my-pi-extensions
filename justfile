@@ -50,6 +50,11 @@ generate-config:
     bun run scripts/generate-config-example.ts
     bun x biome format my-pi-settings.example.json --write
 
+# Regenerate tensorx-models.json, the catalog in pi's models.json shape.
+generate-tensorx-models:
+    bun run scripts/generate-tensorx-models.ts
+    bun x biome format tensorx-models.json --write
+
 # Test against latest Pi, or --target <version>, without changing the global installation.
 [positional-arguments]
 compat *args:

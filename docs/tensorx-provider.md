@@ -41,6 +41,15 @@ DeepSeek V4.1 Flash 1214 accepts text and images. It uses TensorX's published li
 1,048,576 input tokens and 64,000 output tokens. Per million tokens, TensorX lists
 $0.33 input, $0.066 cache read, $1.32 output, and $0 cache write.
 
+## Extension-free runs
+
+A pi run started with `--no-extensions` never sees this provider, so
+`tensorx-models.json` carries the same provider block and catalog in pi's `models.json`
+shape for a host to install there. `just generate-tensorx-models` rewrites it, and
+`tests/unit/tensorx-models.test.ts` fails while it differs from the catalog. When the
+extension is enabled as well, its registration replaces the `models.json` list for
+`tensorx`, so the two never merge.
+
 ## Keys
 
 `~/.pi/agent/tensorx-keys.json`, mode 0600, outside this repo:

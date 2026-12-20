@@ -7,7 +7,7 @@ import {
   normalizeContext,
 } from "@earendil-works/pi-ai";
 import { getApiProvider } from "@earendil-works/pi-ai/compat";
-import { tensorxModels } from "../../extensions/my-stuff/lib/tensorx-models.js";
+import { tensorxModels, tensorxModelsJson } from "../../extensions/my-stuff/lib/tensorx-models.js";
 
 const minimaxLevels = {
   off: "disabled",
@@ -168,3 +168,10 @@ for (const level of ["off", "minimal", "low", "medium", "high"] as const) {
     expect(payload?.chat_template_kwargs).toBeUndefined();
   });
 }
+
+test("checked-in tensorx-models.json matches the catalog", async () => {
+  const checkedIn = await Bun.file(
+    new URL("../../tensorx-models.json", import.meta.url).pathname,
+  ).json();
+  expect(checkedIn).toEqual(tensorxModelsJson());
+});

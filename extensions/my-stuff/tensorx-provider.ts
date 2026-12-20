@@ -14,13 +14,16 @@ import { defineManagedExtension } from "../infra/lib/managed-extension.js";
 import { KeyPool, type KeyStatus } from "./lib/key-pool.js";
 import { createRotatingStreamSimple } from "./lib/rotating-stream.js";
 import { loadTensorxKeys } from "./lib/tensorx-keys.js";
-import { TENSORX_API, TENSORX_BASE_URL, tensorxModels } from "./lib/tensorx-models.js";
+import {
+  TENSORX_API,
+  TENSORX_PROVIDER,
+  TENSORX_PROVIDER_ID,
+  tensorxModels,
+} from "./lib/tensorx-models.js";
 import {
   type TensorxProviderConfig,
   tensorxProviderConfig,
 } from "./lib/tensorx-provider-config.js";
-
-const PROVIDER_ID = "tensorx";
 
 export function formatPoolStatus(rows: KeyStatus[], keysPath: string): string {
   if (rows.length === 0) return `No TensorX keys configured. Add them to ${keysPath}.`;
@@ -67,23 +70,15 @@ export default defineManagedExtension({
       warnings.push(`no "${TENSORX_API}" API implementation; key rotation is off`);
     }
 
-    pi.registerProvider(PROVIDER_ID, {
-      name: "TensorX",
-      baseUrl: TENSORX_BASE_URL,
-      api: TENSORX_API,
-      // pi requires apiKey (or oauth) to be present when models are defined, but the
-      // credential resolution order is CLI -> auth.json -> env. Rotation supplies the
-      // real key per request; without a pool the key comes from auth.json. This env
-      // reference only satisfies the field requirement and stays unresolved.
-      apiKey: "$TENSORX_API_KEY",
-      authHeader: true,
+    pi.registerProvider(TENSORX_PROVIDER_ID, {
+      ...TENSORX_PROVIDER,
       models: tensorxModels(),
       ...(impl
         ? {
             streamSimple: createRotatingStreamSimple({
               pool,
               streamSimple: impl.streamSimple,
-              providerId: PROVIDER_ID,
+              providerId: TENSORX_PROVIDER_ID,
               rotationBudgetMs: config.rotationBudgetMs,
               notify,
             }),
@@ -97,7 +92,7 @@ export default defineManagedExtension({
       warnings.length = 0;
     });
 
-    pi.registerCommand(PROVIDER_ID, {
+    pi.registerCommand(TENSORX_PROVIDER_ID, {
       description: "Show the TensorX key pool: rotation state, cooldowns, and per-key counters",
       handler: async (_args, ctx) => {
         ctx.ui.notify(formatPoolStatus(pool.status(), loaded.path), "info");
