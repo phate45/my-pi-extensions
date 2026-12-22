@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import type { ProviderConfig, ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import {
@@ -82,17 +83,103 @@ describe("tensorx provider registration", () => {
     });
   });
 
+  test("registers three decision models with TensorX limits and prices", async () => {
+    await withAgentDir([], () => {
+      const { pi, providers } = createMockExtensionAPI();
+      tensorxProvider(pi);
+
+      const provider = providers.get("tensorx") as ProviderConfig;
+      const classifiers = provider.models?.filter((model) => model.type === "classifier");
+      expect(
+        classifiers?.map(({ id, input, contextWindow, cost }) => [
+          id,
+          input,
+          contextWindow,
+          cost.input,
+        ]),
+      ).toEqual([
+        ["cloudflare/clef-flash", ["text", "image"], 16_384, 0.09],
+        ["cloudflare/clef-2", ["text", "image"], 16_384, 0.24],
+        ["nvidia/nemotron-3.5-decision-8b", ["text"], 131_072, 0.05],
+      ]);
+      for (const model of classifiers ?? []) {
+        expect(model.cost.output).toBe(0);
+        expect(model.api).toBe("typesafe-system-one");
+      }
+    });
+  });
+
+  test("classifies through System One without replaying failed requests", async () => {
+    await withAgentDir([], async () => {
+      const { pi, providers } = createMockExtensionAPI();
+      tensorxProvider(pi);
+
+      const provider = providers.get("tensorx") as ProviderConfig;
+      const classify = provider.classifiers?.["typesafe-system-one"]?.classify;
+      const model = provider.models?.find((model) => model.id === "cloudflare/clef-2");
+      if (!classify || model?.type !== "classifier") throw new Error("Missing Clef 2 classifier");
+
+      const state = { report: "Checkout is unavailable" };
+      const outage = { instructions: "Is checkout down?", criteria: { true: "Down", false: "Up" } };
+      const requests: { url: string; headers: Headers; body: unknown }[] = [];
+      const send = (response: () => Response) =>
+        classify(
+          { ...model, provider: "tensorx", api: "typesafe-system-one", baseUrl: provider.baseUrl! },
+          {
+            state,
+            questions: { outage: { type: "bool", ...outage } },
+            images: [{ type: "image", data: "c3R1Yg==", mimeType: "image/png" }],
+          },
+          {
+            apiKey: "fixture-key",
+            fetch: (async (url, init) => {
+              requests.push({
+                url: String(url),
+                headers: new Headers(init?.headers),
+                body: JSON.parse(String(init?.body)),
+              });
+              return response();
+            }) as typeof fetch,
+          },
+        );
+
+      const result = await send(() =>
+        Response.json({
+          answers: { outage: { type: "noul", noul: 0.95 } },
+          usage: { input_tokens: 1000, output_tokens: 0 },
+        }),
+      );
+      expect(result.stopReason).toBe("stop");
+      expect(result.answers).toEqual({ outage: { type: "bool", probability: 0.95 } });
+      expect(result.usage?.cost.total).toBeCloseTo(0.00024, 10);
+      expect(requests[0]?.url).toBe("https://api.tensorx.ai/v1/systemone");
+      expect(requests[0]?.headers.get("authorization")).toBe("Bearer fixture-key");
+      expect(requests[0]?.headers.has("typesafe-danger-zone-images")).toBe(false);
+      expect(requests[0]?.body).toEqual({
+        model: "cloudflare/clef-2",
+        state,
+        questions: { outage: { type: "noul", ...outage } },
+        images: ["data:image/png;base64,c3R1Yg=="],
+      });
+
+      expect((await send(() => new Response("gateway timeout", { status: 504 }))).stopReason).toBe(
+        "error",
+      );
+      expect(requests).toHaveLength(2);
+    });
+  });
+
   test("keeps the DeepSeek chat-template thinking wiring intact", async () => {
     await withAgentDir({ keys: [{ key: "sk-only-aaaaaaaaaaaa" }] }, () => {
       const { pi, providers } = createMockExtensionAPI();
 
       tensorxProvider(pi);
 
-      const models = providers.get("tensorx")?.models as {
-        id: string;
-        compat: Record<string, unknown>;
-        thinkingLevelMap?: Record<string, string | null>;
-      }[];
+      const provider = providers.get("tensorx") as ProviderConfig;
+      const models = provider.models!.filter(
+        (model): model is Extract<ProviderModelConfig, { type?: "chat" }> =>
+          model.type === undefined || model.type === "chat",
+      );
       const deepseek = models.find((entry) => entry.id === "deepseek/deepseek-v4-pro");
       const glm = models.find((entry) => entry.id === "z-ai/glm-5.3-flash");
 

@@ -41,14 +41,32 @@ DeepSeek V4.1 Flash 1214 accepts text and images. It uses TensorX's published li
 1,048,576 input tokens and 64,000 output tokens. Per million tokens, TensorX lists
 $0.33 input, $0.066 cache read, $1.32 output, and $0 cache write.
 
+## Decision models
+
+The extension registers three [TensorX decision models](https://docs.tensorx.ai/api-reference/decision-models.md)
+as Pi classifiers. They don't appear in `/model`.
+
+| Model ID | Input | Context | Input / 1M tokens |
+| --- | --- | ---: | ---: |
+| `cloudflare/clef-flash` | text, images | 16,384 | $0.09 |
+| `cloudflare/clef-2` | text, images | 16,384 | $0.24 |
+| `nvidia/nemotron-3.5-decision-8b` | text | 131,072 | $0.05 |
+
+All three accept structured JSON state and charge nothing for output. Start Pi with
+`pi --tools +codemode` and use `models.getAvailableOfType("classifier", "tensorx")` and
+`models.classify()` from codemode. Extensions can call `ctx.modelRegistry.classify()` instead.
+Pi's System One adapter posts to TensorX's `/v1/systemone` alias and accepts up to four PNG,
+JPEG, or WebP images on the Clef models. Classifier calls use Pi's resolved TensorX credential,
+not the chat key pool, and don't retry automatically because TensorX can bill a timed-out request.
+
 ## Extension-free runs
 
 A pi run started with `--no-extensions` never sees this provider, so
-`tensorx-models.json` carries the same provider block and catalog in pi's `models.json`
+`tensorx-models.json` carries the same provider block and chat catalog in pi's `models.json`
 shape for a host to install there. `just generate-tensorx-models` rewrites it, and
 `tests/unit/tensorx-models.test.ts` fails while it differs from the catalog. When the
 extension is enabled as well, its registration replaces the `models.json` list for
-`tensorx`, so the two never merge.
+`tensorx`, so the two never merge. Decision models need the extension to register their adapter.
 
 ## Keys
 

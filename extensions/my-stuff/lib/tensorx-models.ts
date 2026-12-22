@@ -1,5 +1,5 @@
 /**
- * TensorX model catalog. OpenAI-completions-compatible endpoint.
+ * TensorX chat and decision model catalogs.
  *
  * Cost is USD per 1M tokens from TensorX pricing.
  */
@@ -8,6 +8,7 @@ import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 
 export const TENSORX_PROVIDER_ID = "tensorx";
 export const TENSORX_API = "openai-completions";
+export const TENSORX_DECISION_API = "typesafe-system-one";
 
 // The extension registers this block, and tensorx-models.json carries it into pi's
 // models.json for runs that load no extensions.
@@ -179,6 +180,25 @@ export function tensorxModels(): ProviderModelConfig[] {
       ...(entry.thinking ?? {}),
     },
   })) as ProviderModelConfig[];
+}
+
+export function tensorxDecisionModels(): Extract<ProviderModelConfig, { type: "classifier" }>[] {
+  return (
+    [
+      ["cloudflare/clef-flash", "Clef Flash", 16_384, 0.09, true],
+      ["cloudflare/clef-2", "Clef 2", 16_384, 0.24, true],
+      ["nvidia/nemotron-3.5-decision-8b", "Nemotron 3.5 Decision 8B", 131_072, 0.05, false],
+    ] as const
+  ).map(([id, name, contextWindow, inputPrice, vision]) => ({
+    type: "classifier",
+    api: TENSORX_DECISION_API,
+    id,
+    name,
+    contextWindow,
+    cost: { input: inputPrice, output: 0, cacheRead: 0, cacheWrite: 0 },
+    input: vision ? ["text", "image"] : ["text"],
+    ...(vision ? { compat: { imageInput: "images", sendImageOptInHeader: false } } : {}),
+  }));
 }
 
 export function tensorxModelsJson() {

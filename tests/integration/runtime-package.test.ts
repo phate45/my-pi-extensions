@@ -32,7 +32,16 @@ test("Node Pi loads the runtime bundle without a locally resolvable SDK", async 
     const { bin } = await Bun.file(path.join(sdk, "package.json")).json();
     const result = spawnSync(
       "node",
-      [path.join(sdk, bin.pi), "--approve", "--no-session", "-e", path.join(bundle, probe), "-p"],
+      [
+        path.join(sdk, bin.pi),
+        "--approve",
+        "--no-session",
+        "--tools",
+        "+codemode",
+        "-e",
+        path.join(bundle, probe),
+        "-p",
+      ],
       {
         cwd: env.projectDir,
         env: {
@@ -54,6 +63,12 @@ test("Node Pi loads the runtime bundle without a locally resolvable SDK", async 
     expect(state.loadedExtensions).toContainEqual(
       expect.objectContaining({ path: path.join(bundle, "extensions/cc-like/index.ts") }),
     );
+    expect(state.tools).toContain("codemode");
+    expect(state.tensorxClassifiers.sort()).toEqual([
+      "cloudflare/clef-2",
+      "cloudflare/clef-flash",
+      "nvidia/nemotron-3.5-decision-8b",
+    ]);
   } finally {
     await env.cleanup();
   }

@@ -9,6 +9,7 @@
 
 import type { Api } from "@earendil-works/pi-ai";
 import { getApiProvider } from "@earendil-works/pi-ai/compat";
+import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { defineManagedExtension } from "../infra/lib/managed-extension.js";
 import { KeyPool, type KeyStatus } from "./lib/key-pool.js";
@@ -16,8 +17,10 @@ import { createRotatingStreamSimple } from "./lib/rotating-stream.js";
 import { loadTensorxKeys } from "./lib/tensorx-keys.js";
 import {
   TENSORX_API,
+  TENSORX_DECISION_API,
   TENSORX_PROVIDER,
   TENSORX_PROVIDER_ID,
+  tensorxDecisionModels,
   tensorxModels,
 } from "./lib/tensorx-models.js";
 import {
@@ -69,10 +72,22 @@ export default defineManagedExtension({
     if (pool.size >= 2 && !impl) {
       warnings.push(`no "${TENSORX_API}" API implementation; key rotation is off`);
     }
+    const classify = builtinProviders().find(({ id }) => id === "typesafe")?.classify;
+    if (!classify)
+      warnings.push(`no "${TENSORX_DECISION_API}" API implementation; decision models are off`);
 
     pi.registerProvider(TENSORX_PROVIDER_ID, {
       ...TENSORX_PROVIDER,
-      models: tensorxModels(),
+      models: [...tensorxModels(), ...(classify ? tensorxDecisionModels() : [])],
+      ...(classify && {
+        classifiers: {
+          [TENSORX_DECISION_API]: {
+            // TensorX can bill a timed-out request.
+            classify: (model, context, options) =>
+              classify(model, context, { ...options, maxRetries: 0 }),
+          },
+        },
+      }),
       ...(impl
         ? {
             streamSimple: createRotatingStreamSimple({
